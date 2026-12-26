@@ -74,22 +74,24 @@ class Fe3Params:
     # the experimental curve, tuned (rev. v1); −157.6 with the experimental
     # curve, anchored to the Slave-25 mean (rev. v2); −96.0, Slave-30 median
     # (rev. v3; calculations/pt_fo2/level_anchor.py); −102.0 with the level NOT
-    # folded into WZ07corr (rev. v7_cr, fe606c1).
+    # folded into WZ07corr.
     dt_match_c: float = 10.0
 
-    # Eq. 4 (calculations/pt_fo2/cr_correction.py has the full method):
-    #   T_WZ07corr = T_WZ07 + C(TA98, Cr2O3),
-    #   C = cr_a + cr_b*t + cr_c*(Cr2O3 - cr_ref)*t   for TA98 >= cr_low_t_c,
-    #       t = clip(TA98, cr_tmin_c, cr_tmax_c) - cr_pivot_c,  Cr2O3 clipped to
-    #       [cr_min_wt, cr_max_wt] (missing Cr2O3 -> cr_ref);
-    #   C = cr_d_low_c (flat)                          for TA98 <  cr_low_t_c.
+    # Eq. 4 (calculations/pt_fo2/cr_correction.py has the full method), no-Cr version (26 Dec 2026):
+    #   T_WZ07corr = T_WZ07 + C(TA98),
+    #   C = cr_a + cr_b*t            for TA98 >= cr_low_t_c,
+    #       t = clip(TA98, cr_tmin_c, cr_tmax_c) - cr_pivot_c;
+    #   C = cr_d_low_c (flat)        for TA98 <  cr_low_t_c.
     # cr_d_low_c = None drops the flat branch (the slope is then held at cr_tmin_c).
-    # "cr2o3" (default) or "experimental" (v7 Eq. 4: wz07_offset_* only, level in dt_match_c).
+    # The correction does not depend on garnet Cr2O3. cr_c and cr_ref are kept only so that
+    # earlier parameter sets still load; they are not used.
+    # "cr2o3" (default; historical name of the Eq. 4 correction) or "experimental"
+    # (v7 Eq. 4: wz07_offset_* only, level in dt_match_c).
     wz07_correction: str = "cr2o3"
-    cr_a: float = -92.77342661716227   # WLS intercept CR_A_FIT, folded into Eq. 4 (fe606c1: -102 via dt_match_c)
-    cr_b: float = -0.285024042750883
-    cr_c: float = 0.06733635988444961
-    cr_ref: float = 5.364313828837838
+    cr_a: float = -92.96712145334378   # WLS intercept CR_A_FIT, folded into Eq. 4
+    cr_b: float = -0.32621360800029425
+    cr_c: float = 0.0                  # unused (no Cr term)
+    cr_ref: float = 0.0                # unused (no Cr term)
     cr_pivot_c: float = 1207.0242233332644
     cr_min_wt: float = 1.3
     cr_max_wt: float = 9.8

@@ -40,7 +40,7 @@ def to_pipeline(level_c):
 
 def slope_term(T, cr2o3=None):
     """c(T) - c(pivot): the slope of the correction about the pivot (deg C). Revision v7_cr: the TA98 and garnet
-    Cr2O3 terms of calculations/pt_fo2/cr_correction.py (cr2o3 per sample, wt%); v7: the experimental slope."""
+    term of calculations/pt_fo2/cr_correction.py (cr2o3 accepted for compatibility, ignored); v7: the experimental slope."""
     return curve(T, cr2o3=cr2o3) - curve(_LEVEL['pivot'])
 
 

@@ -10,7 +10,7 @@ Data flow (v7_cr)
     data/master/xenolith_geochem.csv
       -> calculation pipeline: cations, P-T, screening (analytical quality of Nimis and Grutter 2010, four-phase,
          T_TA98 > 900 deg C, then the equilibrium screens; calculations/pt_fo2/screening.py)
-      -> garnet Fe3+/SumFe iterated with the TA98 + garnet-Cr2O3 correction (Eq. 4;
+      -> garnet Fe3+/SumFe iterated with the TA98 calibration correction (Eq. 4, no-Cr version;
          calculations/pt_fo2/cr_correction.py, coefficients in calculations/pt_fo2/params.py and reproduced by
          scripts/fit_cr_correction.py)                    -> screened_PT.csv, p-T-fO2.csv, cr_correction_flags.csv
       -> fO2 residuals and 1 sigma; Table 1                -> fO2_residuals.csv, fO2_uncertainty.json,
@@ -18,9 +18,9 @@ Data flow (v7_cr)
       -> Figs 3-10 and the numbers quoted in the text, all from these files (Fig. 5: fig5_experiments_cr.py).
 
 Eq. 4 (v2 method). Garnet Fe3+/SumFe is raised from 0.01 in 0.001 steps until T_TA98 - T_WZ07corr <= +10 deg C,
-    TA98 >= 1124 C:  T_WZ07corr = T_WZ07 + a + b t + c (Cr2O3 - 5.364) t,   t = min(T_TA98, 1394) - 1207.02,
+    TA98 >= 1124 C:  T_WZ07corr = T_WZ07 + a + b t,   t = min(T_TA98, 1394) - 1207.02,
     TA98 <  1124 C:  T_WZ07corr = T_WZ07 + D_low,
-a = -92.77 (the joint WLS intercept), b = -0.2850, c = 0.0673, Cr2O3 held within 1.3-9.8 wt%, D_low = -113.24.
+a = -92.97 (the joint WLS intercept), b = -0.3262, D_low = -113.24.
 The level at the pivot used by the figures (bold line of Fig. 4, adopted level of Figs 6 and 7) is a + 10.
 """
 
@@ -130,7 +130,7 @@ def run(script, *args):
 
 
 def write_cr_outputs(table, out):
-    """Fig. 5 (natural samples split by garnet Cr2O3 + experiments), the range flags of the Cr2O3 correction
+    """Fig. 5 (natural samples split by garnet Cr2O3 + experiments), the range flags of the Eq. 4 correction
     (cr_correction_flags.csv) and its coefficients and counts (cr_correction.json)."""
     from unified import save
     from fig5_experiments_cr import draw_fig5_cr
@@ -143,7 +143,7 @@ def write_cr_outputs(table, out):
     scr = table[table["screen_pass"] == True]
     scr_counts = write_flags(scr, out / "_tmp_flags.csv", fp); (out / "_tmp_flags.csv").unlink()
     v7_rule, _ = match_level(table)
-    info = dict(a=fp.cr_a, b=fp.cr_b, c=fp.cr_c, cr_ref=fp.cr_ref, pivot=fp.cr_pivot_c,
+    info = dict(a=fp.cr_a, b=fp.cr_b, pivot=fp.cr_pivot_c,
                 cr_range_wt=[fp.cr_min_wt, fp.cr_max_wt], t_range_c=[fp.cr_tmin_c, fp.cr_tmax_c],
                 d_low=fp.cr_d_low_c, t_low_c=fp.cr_low_t_c, dt_match=fp.dt_match_c,
                 v7_rule_level_with_cr_slope=v7_rule, flags_iterated=counts, flags_screened=scr_counts)
@@ -179,6 +179,6 @@ if __name__ == "__main__":
         print(f"v7 Eq. 4: c(T) = {fit.b0:.1f} {fit.b1:+.3f} (T - {fit.t_ref:.0f}), {shape} below the experiments; "
               f"match level {level:.1f} deg C at {pivot:.1f} deg C; outputs in {out}")
     else:
-        print(f"Eq. 4 (Cr2O3): {PARAMS.fe3.cr_a:.2f} {PARAMS.fe3.cr_b:+.4f} t {PARAMS.fe3.cr_c:+.4f} (Cr2O3 - {PARAMS.fe3.cr_ref:.3f}) t, "
+        print(f"Eq. 4: {PARAMS.fe3.cr_a:.2f} {PARAMS.fe3.cr_b:+.4f} t, "
               f"t = T_TA98 - {pivot:.2f}; {PARAMS.fe3.cr_d_low_c:.2f} below {PARAMS.fe3.cr_low_t_c:.0f}; "
               f"dT_match {PARAMS.fe3.dt_match_c:+.0f}; flagged {info['flags_screened']}; outputs in {out}")

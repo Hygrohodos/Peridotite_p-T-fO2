@@ -1,41 +1,41 @@
 {
-  "split": -2.5425,
+  "split": -2.5508,
   "all": {
     "n": 49,
-    "sigma_log": 0.6938,
-    "rms_log": 0.7123,
-    "bias_log": -0.1896
+    "sigma_log": 0.7208,
+    "rms_log": 0.7415,
+    "bias_log": -0.2021
   },
   "reduced": {
     "n": 24,
-    "sigma_log": 0.6246,
-    "rms_log": 0.7483,
-    "bias_log": -0.4313
+    "sigma_log": 0.6368,
+    "rms_log": 0.8013,
+    "bias_log": -0.5034
   },
   "oxidised": {
     "n": 25,
-    "sigma_log": 0.6887,
-    "rms_log": 0.6761,
-    "bias_log": 0.0425
+    "sigma_log": 0.6875,
+    "rms_log": 0.6792,
+    "bias_log": 0.0871
   },
   "error_groups_removed": {
     "all": {
       "n": 45,
-      "sigma_log": 0.6408,
-      "rms_log": 0.6515,
-      "bias_log": -0.1518
+      "sigma_log": 0.6678,
+      "rms_log": 0.6808,
+      "bias_log": -0.1654
     },
     "reduced": {
       "n": 23,
-      "sigma_log": 0.6016,
-      "rms_log": 0.7051,
-      "bias_log": -0.3886
+      "sigma_log": 0.6175,
+      "rms_log": 0.7604,
+      "bias_log": -0.4621
     },
     "oxidised": {
       "n": 22,
-      "sigma_log": 0.5962,
-      "rms_log": 0.5903,
-      "bias_log": 0.0958
+      "sigma_log": 0.5812,
+      "rms_log": 0.5861,
+      "bias_log": 0.1449
     }
   }
 }
