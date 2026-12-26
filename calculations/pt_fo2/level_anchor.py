@@ -33,8 +33,9 @@ def _num(s):
 def curve(T, p=None, cr2o3=None):
     """TA98 - WZ07 correction c(T) applied by the pipeline (minus the offset subtracted from WZ07).
 
-    Eq. 4 (wz07_correction = "cr2o3"): C(T, Cr) of cr_correction.py, level folded in (-92.77 at the pivot,
-    flat -113.24 below 1124 C); ``cr2o3`` is the garnet Cr2O3 (wt%) of each sample (None/NaN -> Cr_ref).
+    Eq. 4 (wz07_correction = "cr2o3", the historical name of this correction): C(T) of cr_correction.py,
+    level folded in (-92.97 at the pivot, flat -113.24 below 1124 C); ``cr2o3`` is accepted for
+    compatibility and ignored.
     Otherwise the weighted experimental fit (v7 Eq. 4)."""
     fp = (p or PARAMS).fe3
     if getattr(fp, "wz07_correction", "experimental") == "cr2o3":

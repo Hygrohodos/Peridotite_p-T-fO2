@@ -11,10 +11,10 @@ Procedure
 3. Recalculate the Wu & Zhao (2007) olivine–garnet thermometer using
    only Fe²⁺ in both phases and subtract the calibration offset
    WZ07corr = WZ07raw − (wz07_offset_c + wz07_offset_slope·clip(T_TA98)).
-   Default (Eq. 4, v2 method): WZ07corr = WZ07 + C(TA98, Cr2O3) of
+   Default (Eq. 4, no-Cr version): WZ07corr = WZ07 + C(TA98) of
    calculations/pt_fo2/cr_correction.py, with the level folded in:
-     TA98 ≥ 1124 °C: C = −92.77 − 0.285·t + 0.067·(Cr2O3 − 5.36)·t,
-                     t = min(TA98, 1394) − 1207.02, Cr2O3 held within 1.3–9.8 wt%;
+     TA98 ≥ 1124 °C: C = −92.97 − 0.326·t,
+                     t = min(TA98, 1394) − 1207.02;
      TA98 < 1124 °C: C = −113.24 (flat).
 4. While (T_TA98 − T_WZ07corr) > dt_match_c, increase XFe³⁺ by dxfe3
    (0.001) and recompute.  dt_match_c = +10 °C on the Eq. 4 scale (fe606c1:
@@ -166,7 +166,7 @@ def wz07_offset(fp, T_ta98, cr2o3=None):
     [wz07_offset_tmin_c, wz07_offset_tmax_c] when those are set (the offset
     is then held constant beyond the calibrated range rather than
     extrapolated).  With wz07_correction = "cr2o3" (default) the Eq. 4
-    correction −C(T_TA98, Cr2O3) is added (cr_correction.predicted_discrepancy).
+    correction −C(T_TA98) is added (cr_correction.predicted_discrepancy).
     """
     T = np.asarray(T_ta98, dtype=float)
     lo = getattr(fp, "wz07_offset_tmin_c", None)
@@ -175,7 +175,7 @@ def wz07_offset(fp, T_ta98, cr2o3=None):
         T = np.clip(T, -np.inf if lo is None else lo, np.inf if hi is None else hi)
     off = fp.wz07_offset_c + fp.wz07_offset_slope * T
     if getattr(fp, "wz07_correction", "experimental") == "cr2o3":
-        # Eq. 4: the full TA98- and Cr2O3-dependent correction C(T, Cr), level
+        # Eq. 4: the TA98-dependent correction C(T), level
         # included (calculations/pt_fo2/cr_correction.py); WZ07corr = WZ07 + C.
         from .cr_correction import predicted_discrepancy
         off = off - predicted_discrepancy(T_ta98, cr2o3, fp)
@@ -263,7 +263,7 @@ def iterate_garnet_fe3(
     T_act = result["T_TA98"].to_numpy(dtype=float)
     P_kbar = result["P_CA91"].to_numpy(dtype=float)
     Cr_gt = (pd.to_numeric(result["garnet_Cr2O3"], errors="coerce").to_numpy(dtype=float)
-             if "garnet_Cr2O3" in result.columns else np.full(n, np.nan))   # wt%, for the Cr2O3 correction
+             if "garnet_Cr2O3" in result.columns else np.full(n, np.nan))   # wt%, passed through for compatibility (not used by Eq. 4)
 
     valid = (
         np.isfinite(Mg_ol) & np.isfinite(Fe_ol) & (Fe_ol > 0)

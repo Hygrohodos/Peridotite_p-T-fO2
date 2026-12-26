@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Reproduce the coefficients of the TA98 + garnet-Cr2O3 correction (Eq. 4, v2 method) from the pipeline.
+"""Reproduce the coefficients of the TA98 calibration correction (Eq. 4, no-Cr version) from the pipeline.
 
     python3 scripts/fit_cr_correction.py [--out cr_fit.json] [--check]
 
 Method (full description in calculations/pt_fo2/cr_correction.py):
   natural: screened Slave calibration + Siberia/Kaapvaal validation xenoliths with measured garnet Fe3+,
            D = T_TA98 - T_WZ07(measured Fe3+), T_TA98 >= 1120 C, without the error groups and Uv-50-04 (n = 37);
-  experiments: the 8 Matjuschkin et al. (2014) runs (garnet Cr2O3 known), sigma_i from
+  experiments: the 8 Matjuschkin et al. (2014) runs, sigma_i from
            scripts/weighted_thermometer_regression.py;
-  joint WLS  y = a*nat + e*exp + b*t + c*(Cr2O3 - Cr_ref)*t,  t = T_TA98 - pivot, weights 1/sigma^2, fixed scale,
+  joint WLS  y = a*nat + e*exp + b*t,  t = T_TA98 - pivot, weights 1/sigma^2, fixed scale,
            natural sigma = residual SD of the natural-only OLS fit of y ~ t + (CaO - CaO_ref)*t (17.43 C; the
            same natural weighting was used for every composition model compared).
   low-T level: D_low = mean D of the same natural samples with T_TA98 < 1124 C, outside the fit exclusions (n = 8).
---check exits non-zero unless the fitted a (= CR_A_FIT, the adopted level), b, c, Cr_ref and D_low equal
+--check exits non-zero unless the fitted a (= CR_A_FIT, the adopted level), b and D_low equal
   calculations/pt_fo2/params.py to 1e-6.
 """
 import argparse, json, sys
@@ -76,29 +76,25 @@ def experiment_runs():
 def fit(table):
     g = natural_samples(table)
     e = experiment_runs()
-    cr_ref = float(g.Cr2O3.mean()); ca_ref = float(g.CaO.mean())
+    ca_ref = float(g.CaO.mean())
     nat_sd = float(np.sqrt(smf.ols("y ~ t + t:dCaO", g.assign(dCaO=g.CaO - ca_ref)).fit().scale))
     D = pd.concat([g.assign(sig=nat_sd, nat=1, exp=0), e.assign(nat=0, exp=1)], ignore_index=True)
-    D["dCr"] = D.Cr2O3 - cr_ref
-    m = smf.wls("y ~ 0 + nat + exp + t + t:dCr", D, weights=1 / D.sig ** 2).fit(cov_type="fixed scale")
-    nat_only = smf.ols("y ~ t + t:dCr", g.assign(dCr=g.Cr2O3 - cr_ref)).fit()
+    m = smf.wls("y ~ 0 + nat + exp + t", D, weights=1 / D.sig ** 2).fit(cov_type="fixed scale")
+    nat_only = smf.ols("y ~ t", g).fit()
     p = lambda k: dict(value=float(m.params[k]), se=float(m.bse[k]), p=float(m.pvalues[k]))
     cr_exp = float(e.Cr2O3.mean())
     lo = low_t_samples(table)
     out = dict(
         n_natural=int(len(g)), n_by_craton=g.craton.value_counts().to_dict(), n_experiments=int(len(e)),
         natural_T_range_C=[float(g["T"].min()), float(g["T"].max())],
-        natural_Cr2O3_range_wt=[float(g.Cr2O3.min()), float(g.Cr2O3.max())],
         experiment_T_range_C=[float(e["T"].min()), float(e["T"].max())],
-        experiment_Cr2O3_range_wt=[float(e.Cr2O3.min()), float(e.Cr2O3.max())],
-        pivot_C=crc.CR_PIVOT, cr_ref_wt=cr_ref, natural_sigma_C=nat_sd,
-        a=p("nat"), experiment_level=p("exp"), b=p("t"), c=p("t:dCr"),
+        pivot_C=crc.CR_PIVOT, natural_sigma_C=nat_sd,
+        a=p("nat"), experiment_level=p("exp"), b=p("t"),
         d_low=dict(value=float(lo.y.mean()), n=int(len(lo)), t_low_C=crc.T_LOW, ids=lo.id.tolist()),
         chi2=float(np.sum(m.resid ** 2 / D.sig ** 2)), n_points=int(len(D)),
         natural_only=dict(a=float(nat_only.params.Intercept), b=float(nat_only.params.t),
-                          c=float(nat_only.params["t:dCr"]), c_se=float(nat_only.bse["t:dCr"])),
-        slope_check=dict(mean_experiment_Cr2O3_wt=cr_exp,
-                         predicted_slope=float(m.params.t + m.params["t:dCr"] * (cr_exp - cr_ref)),
+                          b_se=float(nat_only.bse.t)),
+        slope_check=dict(fitted_slope=float(m.params.t),
                          measured_weighted_slope_13_runs=float(wtr.fit(wtr.load_runs(), t_ref=crc.CR_PIVOT)[1].b1)),
     )
     return out
@@ -117,7 +113,7 @@ if __name__ == "__main__":
     if a_.check:
         fp = PARAMS.fe3
         ok = all(abs(x - y) < 1e-6 for x, y in ((res["a"]["value"], crc.CR_A_FIT), (res["a"]["value"], fp.cr_a),
-                                                (res["b"]["value"], fp.cr_b), (res["c"]["value"], fp.cr_c),
-                                                (res["cr_ref_wt"], fp.cr_ref), (res["d_low"]["value"], fp.cr_d_low_c),
+                                                (res["b"]["value"], fp.cr_b), (res["b"]["value"], crc.CR_B),
+                                                (res["d_low"]["value"], fp.cr_d_low_c),
                                                 (res["d_low"]["value"], crc.CR_D_LOW)))
         sys.exit(0 if ok else "fitted coefficients differ from cr_correction.py / calculations/pt_fo2/params.py")

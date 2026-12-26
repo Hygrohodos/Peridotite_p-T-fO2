@@ -3,7 +3,7 @@ calibration + validation xenoliths split at garnet Cr2O3 4.9 wt% (gap 4.49-5.32 
 its own OLS fit and 95 % band (the other group's fit dotted), colour = garnet Cr2O3, and the 13 experiments with
 their weighted fit and 95 % band (circle area = weight; scripts/make_fig05_weightcircles.py). Natural samples with
 T_TA98 >= 1110 deg C, excluding the error groups and Uv-50-04 (n = 15 + 23). House style: unified.py.
-The Cr2O3 dependence shown here is the basis of the correction in calculations/pt_fo2/cr_correction.py."""
+Eq. 4 (calculations/pt_fo2/cr_correction.py) does not use garnet Cr2O3."""
 import json
 from common import *
 import unified as uf
